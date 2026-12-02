@@ -111,17 +111,22 @@ export function textToAdf(text) {
 }
 
 /**
- * Call the Confluence REST API as the app. `path` must be a value built with
- * the `route` tagged template AT THE CALL SITE (for example
- * route`/wiki/rest/api/content/${contentId}`). Never build the whole path as
- * a plain string and pass it as route`${path}` — the route tag treats a
- * single interpolated string as untrusted data and throws
+ * Call the Confluence REST API on the interacting user's behalf.
+ * NOTE: use asUser(), not asApp(). A Rovo agent acts for the user who is
+ * talking to it; the app's own (asApp) identity has no access to the user's
+ * Confluence pages, so fetchMeetingPage failed with a permission error even
+ * though the scope read:confluence-content.all was granted. asUser runs the
+ * call with the user's own access, which is what the agent needs.
+ * `path` must be a value built with the `route` tagged template AT THE CALL
+ * SITE (for example route`/wiki/rest/api/content/${contentId}`). Never build
+ * the whole path as a plain string and pass it as route`${path}` — the route
+ * tag treats a single interpolated string as untrusted data and throws
  * "Disallowing path manipulation attempt" on its slashes and "?".
  * Query values interpolated into a route template are percent-encoded by
  * route itself, so pass them raw.
  */
 async function confluenceRequest(path, options = {}) {
-  const response = await api.asApp().requestConfluence(path, options);
+  const response = await api.asUser().requestConfluence(path, options);
   const body = await response.text();
   let data = null;
   try {
@@ -138,11 +143,13 @@ async function confluenceRequest(path, options = {}) {
 }
 
 /**
- * Call the Jira REST API as the app. Same route rule as confluenceRequest:
- * `path` must be built with the `route` tagged template at the call site.
+ * Call the Jira REST API on the interacting user's behalf. Same asUser rule
+ * as confluenceRequest: the agent acts for the user, and the app's own
+ * identity cannot create issues in the user's projects. `path` must be
+ * built with the `route` tagged template at the call site.
  */
 async function jiraRequest(path, options = {}) {
-  const response = await api.asApp().requestJira(path, options);
+  const response = await api.asUser().requestJira(path, options);
   const body = await response.text();
   let data = null;
   try {
