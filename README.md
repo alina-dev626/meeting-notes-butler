@@ -107,11 +107,15 @@ Then, on the developer site:
 ## Submission checklist (Devpost)
 
 - [ ] Public GitHub repo with this code + MIT LICENSE (already in the repo).
-- [ ] Installation link (from `forge install` / the app listing).
+- [x] Installation link (Distribution → Sharing with anyone, Jira + Confluence, production 2.0.0, obtained Dec 2, 2026 22:56 CST — do NOT regenerate it):
+  `https://developer.atlassian.com/console/install/d42a2a58-6cca-4416-8cdc-c277be6382c2?signature=AYABeFCcWqO8SBAIAcThXH1E1PsAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBxLjCBWGB2ykUWizNSNTieQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDPqh17N8pVVKuIWQfwIBEIA7cxEUxBx5vlozOONrNysc4rPyxs%2BL9YMOfyg5TZQQnYjy6JiEL9%2BNGkToXwThanochqyS6PRmqfvTVzsAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHQDnGKU8pfwDude%2FNo8a1%2FAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMf5TAfSPU4gVIuTc8AgEQgDt8O3XdpMXJIGLn%2BN5xnGx3Ba1ZjbBhX4cRj5XGFZOU2IlJ%2BCR24Nyjmf2vE9y0YSk%2B4n4g06UhzygILwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAUDEf%2B6ckd0sO%2F87TB9Xv84AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzr4Zb0Jp0d7gdQHZUCARCAO5T6mZk0WhzIum06heY8CvFuALBREC1Olra9GmwyS2wKnDQinmTKKnI13zP6STLYZ%2BD%2FjBTi4LzDJgLqAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGbfgsHyWIIM4f4bLbUsJkf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJAnAbp%2BATPxxoXFX3kJBy5iKPgA0SB7Aja6X7EtjJDz7Pn62BoSXTfs8zUJfee3fMgl9lUpuLtyITHbPLhl42%2FpEg%3D&product=confluence&product=jira`
+  Privacy policy: https://muse.ai/s/meeting-notes-butler-privacy-policy-xaxf6xefxbxlmnxh0/Dar91yv4HXRaOe6wzRSK-C0gVXor1eLnyNbl86zib3c
 - [ ] Demo video under 5 minutes, public on YouTube.
 - [ ] Category: **Apps for Business Teams**; bonus: **Best Agents**.
 - [ ] Project description: what it does, how it uses team context (Confluence + Jira), why it is a Rovo agent.
 - [ ] Submit before **Dec 22, 2026 12:00 PM PT**.
+
+**End-to-end verified Dec 2, 2026 on the Forge demo site (one-atlas-kwbo.atlassian.net, dev 4.0.0):** read page (Confluence v2) → extract 4 action items + 3 decisions → dedupe via POST /rest/api/3/search/jql → create 4 real Jira issues APOLLO-1..4 → post summary comment (v2 footer-comments). No duplicates on re-run, no consent prompts. Production build (2.0.0) installed on the demo site in both products.
 
 ## Known risks and open questions
 
