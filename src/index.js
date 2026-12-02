@@ -140,13 +140,15 @@ async function confluenceRequest(path, options = {}) {
     data = { raw: body };
   }
   if (!response.ok) {
-    // A 401 here means the user has not yet consented to the app acting on
-    // their behalf. Surface it as NEEDS_AUTHENTICATION_ERR (not a plain
-    // Error) so the failure() helper re-throws it and Rovo can show the
-    // user an "Allow access" consent button.
+    // A 401 here means the call was not authorized. Surface the API's own
+    // message (e.g. "scope does not match") together with the
+    // NEEDS_AUTHENTICATION_ERR name, so the real reason shows up in logs
+    // and Rovo can offer the "Allow access" consent button when it is a
+    // user-consent case.
     if (response.status === 401) {
+      const detail = (data && data.message) || 'Unauthorized';
       const authError = new Error(
-        'User consent required for the app to access Confluence as the user.'
+        `User consent required for the app to access Confluence as the user. (API said: ${detail})`
       );
       authError.name = 'NEEDS_AUTHENTICATION_ERR';
       throw authError;
@@ -228,6 +230,12 @@ function failure(error, hint) {
 /**
  * Fetch a Confluence meeting-notes page and return its title and text.
  * payload: { contentId }
+ * Uses the Confluence REST API v2 (GET /wiki/api/v2/pages/{id}) with the
+ * read:page:confluence scope. The v1 content endpoint
+ * (/wiki/rest/api/content/{id}) returned 401 for this app on both asApp
+ * and asUser despite the read:confluence-content.all scope, on every
+ * deployment from v2.0.0 to v2.5.0 — v2 is the current API and its scope
+ * is the documented one for page reads.
  */
 export async function fetchMeetingPage(payload) {
   try {
@@ -236,22 +244,28 @@ export async function fetchMeetingPage(payload) {
       return failure(new Error('contentId is required'), 'Ask the user for the Confluence page link or ID.');
     }
     const page = await confluenceRequest(
-      route`/wiki/rest/api/content/${contentId}?expand=body.storage,version,space`
+      route`/wiki/api/v2/pages/${contentId}?body-format=storage`
     );
-    const storage = page.body && page.body.storage ? page.body.storage.value : '';
+    const storage =
+      page.body && page.body.storage ? page.body.storage.value : '';
     let text = storageToText(storage);
     let truncated = false;
     if (text.length > MAX_PAGE_TEXT_CHARS) {
       text = text.slice(0, MAX_PAGE_TEXT_CHARS);
       truncated = true;
     }
+    const links = page._links || {};
+    const url = links.base && links.webui
+      ? links.base + links.webui
+      : links.webui || null;
     return {
       success: true,
       contentId: String(page.id),
       title: page.title,
-      spaceKey: page.space ? page.space.key : null,
+      spaceId: page.spaceId || null,
+      spaceKey: null,
       version: page.version ? page.version.number : null,
-      url: page._links ? page._links.base + page._links.webui : null,
+      url,
       text,
       truncated,
       hint: truncated
