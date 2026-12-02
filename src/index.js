@@ -269,6 +269,11 @@ export async function fetchMeetingPage(payload) {
 /**
  * Search Jira issues with JQL.
  * payload: { jql, maxResults? }
+ * NOTE: the old GET /rest/api/3/search endpoint was REMOVED by Atlassian
+ * (410 Gone, CHANGE-2046). Use POST /rest/api/3/search/jql with a JSON
+ * body: { jql, fields: [...], maxResults }. fields defaults to id only,
+ * so always pass the list. The response has no `total` — use the number
+ * of issues returned. jql must be bounded (at least one filter clause).
  */
 export async function searchJiraIssues(payload) {
   try {
@@ -280,9 +285,15 @@ export async function searchJiraIssues(payload) {
       Number(payload.maxResults) || 20,
       MAX_SEARCH_RESULTS
     );
-    const data = await jiraRequest(
-      route`/rest/api/3/search?jql=${jql}&fields=key,summary,status,assignee,duedate,updated,labels&maxResults=${maxResults}`
-    );
+    const data = await jiraRequest(route`/rest/api/3/search/jql`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jql,
+        fields: ['summary', 'status', 'assignee', 'duedate', 'updated', 'labels'],
+        maxResults,
+      }),
+    });
     const issues = (data.issues || []).map((issue) => ({
       key: issue.key,
       summary: issue.fields.summary,
@@ -294,7 +305,7 @@ export async function searchJiraIssues(payload) {
       labels: issue.fields.labels || [],
       url: `https://site.atlassian.net/browse/${issue.key}`,
     }));
-    return { success: true, total: data.total || issues.length, issues };
+    return { success: true, total: issues.length, issues };
   } catch (error) {
     return failure(
       error,
