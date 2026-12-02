@@ -1,0 +1,200 @@
+modules:
+  rovo:agent:
+    - key: meeting-notes-butler
+      name: Meeting Notes Butler
+      description: Turns Confluence meeting notes into tracked Jira work.
+      prompt: resource:agent-prompt;prompts/agent-prompt.md
+      conversationStarters:
+        - Process the meeting notes on this page
+        - What action items are overdue from our meetings?
+        - Create Jira tasks from the latest standup notes
+      actions:
+        - fetch-meeting-page
+        - search-jira-issues
+        - create-jira-issue
+        - update-jira-issue
+        - post-confluence-comment
+      skills:
+        - extract-action-items
+      followUpPrompt: Suggest a useful next step, such as checking for overdue action
+        items or processing another meeting page.
+  rovo:skill:
+    - key: extract-action-items
+      source:
+        dir: skills/extract-action-items
+      dependencies:
+        tools:
+          - fetch-meeting-page
+          - search-jira-issues
+          - create-jira-issue
+          - update-jira-issue
+          - post-confluence-comment
+  action:
+    - key: fetch-meeting-page
+      name: Fetch meeting page
+      function: fetch-meeting-page-fn
+      actionVerb: GET
+      description: Fetch a Confluence meeting notes page by its content ID and return
+        its title and plain-text content.
+      inputs:
+        contentId:
+          title: Confluence content ID
+          type: string
+          required: true
+          description: The numeric ID of the Confluence page, taken from its URL.
+    - key: search-jira-issues
+      name: Search Jira issues
+      function: search-jira-issues-fn
+      actionVerb: GET
+      description: Search Jira issues with a JQL query. Use it to check for existing
+        action-item issues before creating duplicates, and to find stale or
+        overdue items.
+      inputs:
+        jql:
+          title: JQL query
+          type: string
+          required: true
+          description: A Jira Query Language query, for example 'labels = meeting-butler
+            AND status != Done'.
+        maxResults:
+          title: Maximum results
+          type: integer
+          required: false
+          description: Maximum number of issues to return (default 20, maximum 50).
+    - key: create-jira-issue
+      name: Create Jira issue
+      function: create-jira-issue-fn
+      actionVerb: CREATE
+      description: Create a Jira Task for one action item, with owner, due date and a
+        link back to the source meeting page.
+      inputs:
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: The key of the Jira project the issue belongs to, for example APOLLO.
+        summary:
+          title: Issue summary
+          type: string
+          required: true
+          description: A short summary of the action item.
+        description:
+          title: Issue description
+          type: string
+          required: true
+          description: Plain-text details of the action item, including any decisions
+            behind it.
+        assigneeEmail:
+          title: Assignee email
+          type: string
+          required: false
+          description: Email address of the owner. Leave empty if the owner is unknown.
+        dueDate:
+          title: Due date
+          type: string
+          required: false
+          description: Due date in YYYY-MM-DD format. Leave empty if the meeting notes
+            give no date.
+        meetingPageId:
+          title: Meeting page ID
+          type: string
+          required: true
+          description: The Confluence content ID of the source meeting page, used to label
+            the issue.
+        meetingPageTitle:
+          title: Meeting page title
+          type: string
+          required: true
+          description: The title of the source meeting page, shown in the issue description.
+        meetingPageUrl:
+          title: Meeting page URL
+          type: string
+          required: false
+          description: The full URL of the source meeting page.
+    - key: update-jira-issue
+      name: Update Jira issue
+      function: update-jira-issue-fn
+      actionVerb: UPDATE
+      description: Update an existing Jira issue's summary, description, assignee or
+        due date.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The key of the issue to update, for example APOLLO-12.
+        summary:
+          title: Issue summary
+          type: string
+          required: false
+          description: New summary. Leave empty to keep the current one.
+        description:
+          title: Issue description
+          type: string
+          required: false
+          description: New plain-text description. Leave empty to keep the current one.
+        assigneeEmail:
+          title: Assignee email
+          type: string
+          required: false
+          description: Email address of the new assignee. Leave empty to keep the current
+            assignee.
+        dueDate:
+          title: Due date
+          type: string
+          required: false
+          description: New due date in YYYY-MM-DD format. Leave empty to keep the current
+            one.
+    - key: post-confluence-comment
+      name: Post Confluence comment
+      function: post-confluence-cmt-fn
+      actionVerb: CREATE
+      description: Post a summary comment on a Confluence page, for example the list
+        of Jira issues created from its meeting notes.
+      inputs:
+        contentId:
+          title: Confluence content ID
+          type: string
+          required: true
+          description: The numeric ID of the Confluence page to comment on.
+        body:
+          title: Comment body
+          type: string
+          required: true
+          description: The comment in Confluence storage format (simple HTML). Keep it
+            short.
+  function:
+    - key: fetch-meeting-page-fn
+      handler: index.fetchMeetingPage
+    - key: search-jira-issues-fn
+      handler: index.searchJiraIssues
+    - key: create-jira-issue-fn
+      handler: index.createJiraIssue
+    - key: update-jira-issue-fn
+      handler: index.updateJiraIssue
+    - key: post-confluence-cmt-fn
+      handler: index.postConfluenceComment
+resources:
+  - key: agent-prompt
+    path: resource/agent-prompt
+app:
+  id: ari:cloud:ecosystem::app/d42a2a58-6cca-4416-8cdc-c277be6382c2
+  runtime:
+    name: nodejs24.x
+  licensing:
+    enabled: false
+  rovo:
+    tag: mnb
+    description: Turn Confluence meeting notes into tracked Jira tasks.
+    keywords:
+      - meeting-notes
+      - jira-tasks
+      - follow-up
+permissions:
+  scopes:
+    - read:confluence-content.all
+    - write:confluence-content
+    - read:confluence-user
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
