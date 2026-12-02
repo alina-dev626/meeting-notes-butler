@@ -135,6 +135,17 @@ async function confluenceRequest(path, options = {}) {
     data = { raw: body };
   }
   if (!response.ok) {
+    // A 401 here means the user has not yet consented to the app acting on
+    // their behalf. Surface it as NEEDS_AUTHENTICATION_ERR (not a plain
+    // Error) so the failure() helper re-throws it and Rovo can show the
+    // user an "Allow access" consent button.
+    if (response.status === 401) {
+      const authError = new Error(
+        'User consent required for the app to access Confluence as the user.'
+      );
+      authError.name = 'NEEDS_AUTHENTICATION_ERR';
+      throw authError;
+    }
     const message =
       (data && data.message) || `Confluence request failed (${response.status})`;
     throw new Error(message);
@@ -158,6 +169,13 @@ async function jiraRequest(path, options = {}) {
     data = { raw: body };
   }
   if (!response.ok) {
+    if (response.status === 401) {
+      const authError = new Error(
+        'User consent required for the app to access Jira as the user.'
+      );
+      authError.name = 'NEEDS_AUTHENTICATION_ERR';
+      throw authError;
+    }
     const message =
       (data && (data.errorMessages || []).join('; ')) ||
       (data && data.message) ||
@@ -180,7 +198,17 @@ async function findAccountIdByEmail(email) {
   return found ? found.accountId : null;
 }
 
+/**
+ * Build a failure result — EXCEPT for NEEDS_AUTHENTICATION_ERR, which must
+ * be re-thrown, never swallowed. When a first asUser call needs the user's
+ * consent, the Forge runtime throws NEEDS_AUTHENTICATION_ERR; only a thrown
+ * error makes Rovo show the user an "Allow access" button. If we catch it
+ * and return { success: false }, the call looks like an ordinary failure,
+ * the consent prompt never appears, and the agent stays stuck on
+ * "Authentication Required" forever.
+ */
 function failure(error, hint) {
+  if (error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
   return {
     success: false,
     error: error && error.message ? error.message : String(error),
