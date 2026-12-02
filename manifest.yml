@@ -195,6 +195,7 @@ permissions:
     - read:confluence-content.all
     - read:page:confluence
     - write:confluence-content
+    - write:comment:confluence
     - read:confluence-user
     - read:jira-work
     - write:jira-work

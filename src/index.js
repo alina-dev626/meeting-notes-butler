@@ -317,7 +317,11 @@ export async function searchJiraIssues(payload) {
       dueDate: issue.fields.duedate || null,
       updated: issue.fields.updated || null,
       labels: issue.fields.labels || [],
-      url: `https://site.atlassian.net/browse/${issue.key}`,
+      // Jira returns each issue's self URL on the real site; derive the
+      // browse URL from it (never hardcode a site host).
+      url: issue.self
+        ? `${issue.self.replace(/\/rest\/api\/3\/issue\/.*$/, '')}/browse/${issue.key}`
+        : null,
     }));
     return { success: true, total: issues.length, issues };
   } catch (error) {
@@ -388,7 +392,9 @@ export async function createJiraIssue(payload) {
       success: true,
       issueKey: created.key,
       issueId: created.id,
-      url: `https://site.atlassian.net/browse/${created.key}`,
+      url: created.self
+        ? `${created.self.replace(/\/rest\/api\/3\/issue\/.*$/, '')}/browse/${created.key}`
+        : null,
       assigneeResolved: Boolean(assignee),
       assigneeNote: assignee
         ? undefined
@@ -442,6 +448,13 @@ export async function updateJiraIssue(payload) {
 /**
  * Post a summary comment on a Confluence page.
  * payload: { contentId, body } — body is Confluence storage-format HTML.
+ * Uses the Confluence REST API v2 (POST /wiki/api/v2/footer-comments)
+ * with the write:comment:confluence scope. The v1 comment endpoint
+ * (/wiki/rest/api/content/{id}/child/comment) failed with 403
+ * "Unauthorized; scope does not match" even with write:confluence-content
+ * granted — the v2 API requires granular scopes; the classic
+ * *:confluence-content.all scopes only authorize the legacy v1 API.
+ * Body: { pageId, body: { representation: 'storage', value } }.
  */
 export async function postConfluenceComment(payload) {
   try {
@@ -452,22 +465,21 @@ export async function postConfluenceComment(payload) {
         'Provide the page ID and the comment text.'
       );
     }
-    const comment = await confluenceRequest(
-      route`/wiki/rest/api/content/${contentId}/child/comment`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'comment',
-          container: { id: contentId, type: 'page' },
-          body: { storage: { value: body, representation: 'storage' } },
-        }),
-      }
-    );
+    const comment = await confluenceRequest(route`/wiki/api/v2/footer-comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pageId: String(contentId),
+        body: { representation: 'storage', value: body },
+      }),
+    });
     return {
       success: true,
       commentId: comment.id,
-      url: comment._links ? comment._links.base + comment._links.webui : null,
+      url:
+        comment._links && comment._links.base && comment._links.webui
+          ? comment._links.base + comment._links.webui
+          : null,
     };
   } catch (error) {
     return failure(
