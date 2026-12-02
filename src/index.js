@@ -111,12 +111,17 @@ export function textToAdf(text) {
 }
 
 /**
- * Call the Confluence REST API on the interacting user's behalf.
- * NOTE: use asUser(), not asApp(). A Rovo agent acts for the user who is
- * talking to it; the app's own (asApp) identity has no access to the user's
- * Confluence pages, so fetchMeetingPage failed with a permission error even
- * though the scope read:confluence-content.all was granted. asUser runs the
- * call with the user's own access, which is what the agent needs.
+ * Call the Confluence REST API as the app (asApp).
+ * NOTE: Confluence calls deliberately use asApp, NOT asUser. asUser was
+ * tried in v2.2.0/v2.3.0: consent was granted repeatedly ("1 user has
+ * consented", system messages confirming auth), yet every Confluence call
+ * still returned 401 — the user token will not bind to Confluence calls
+ * for this app, while Jira asUser calls work fine (searchJiraIssues
+ * proven live 2026-12-02 21:17 CST). The app's own identity with the
+ * granted read:confluence-content.all / write:confluence-content scopes
+ * can read pages and post comments without user consent; this is also
+ * the pattern Atlassian's own Confluence Q&A agent tutorial uses.
+ * Jira calls stay asUser (see jiraRequest) because that path is proven.
  * `path` must be a value built with the `route` tagged template AT THE CALL
  * SITE (for example route`/wiki/rest/api/content/${contentId}`). Never build
  * the whole path as a plain string and pass it as route`${path}` — the route
@@ -126,7 +131,7 @@ export function textToAdf(text) {
  * route itself, so pass them raw.
  */
 async function confluenceRequest(path, options = {}) {
-  const response = await api.asUser().requestConfluence(path, options);
+  const response = await api.asApp().requestConfluence(path, options);
   const body = await response.text();
   let data = null;
   try {
