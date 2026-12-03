@@ -100,7 +100,7 @@ Search 2 — untouched for 7 days or more (and not already caught by search 1):
 ```
 labels = meeting-butler AND status != Done AND updated < 2026-11-26 AND duedate >= 2026-12-03
 ```
-Merge the results, remove duplicates by issue key, and report each with owner, due date and days overdue or days since last update, then draft a short follow-up message.
+Merge the results, remove duplicates by issue key, and report each with owner, due date and days overdue or days since last update, then draft a short follow-up message. Write the follow-up in the user's language with the issue key, summary, owner and due date — do not paste raw field values such as the Jira status name into it.
 
 ## Edge cases
 
