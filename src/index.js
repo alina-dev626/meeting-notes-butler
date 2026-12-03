@@ -299,6 +299,12 @@ export async function searchJiraIssues(payload) {
       Number(payload.maxResults) || 20,
       MAX_SEARCH_RESULTS
     );
+    // Log the exact query and result count: the Forge console records
+    // neither inputs nor outputs, so without this a wrong JQL that
+    // returns zero rows is invisible (2026-12-03: the stale check
+    // returned nothing for an overdue issue and the cause could not be
+    // traced from the console).
+    console.log('searchJiraIssues jql:', jql);
     const data = await jiraRequest(route`/rest/api/3/search/jql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -323,6 +329,7 @@ export async function searchJiraIssues(payload) {
         ? `${issue.self.replace(/\/rest\/api\/3\/issue\/.*$/, '')}/browse/${issue.key}`
         : null,
     }));
+    console.log('searchJiraIssues results:', issues.length);
     return { success: true, total: issues.length, issues };
   } catch (error) {
     return failure(

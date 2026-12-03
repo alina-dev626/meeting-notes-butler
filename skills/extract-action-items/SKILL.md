@@ -86,6 +86,20 @@ Use the real issue keys and URLs returned by step 5. Keep the comment under 2,00
 
 Answer in the format given in the agent prompt: meeting title and link, decisions, a table of created issues with links, duplicates skipped, and items needing attention (no owner / no due date).
 
+## Stale / overdue check
+
+When the user asks what is overdue or untouched, run TWO separate searches — never one combined query. Joining the two conditions with AND in a single query hides issues that were updated recently even though they are overdue.
+
+Search 1 — overdue:
+```
+labels = meeting-butler AND status != Done AND duedate < now()
+```
+Search 2 — untouched for 7 days or more (and not already caught by search 1):
+```
+labels = meeting-butler AND status != Done AND updated < -7d AND duedate >= now()
+```
+Merge the results, remove duplicates by issue key, and report each with owner, due date and days overdue or days since last update, then draft a short follow-up message.
+
 ## Edge cases
 
 - **Owner named but no email**: create the issue unassigned, tell the user the owner's name so they can assign it.

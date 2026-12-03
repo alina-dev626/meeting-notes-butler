@@ -11,7 +11,17 @@ When a user asks you to process a meeting page (they may paste a link, a page ti
 3. Report the result as a short table: action item, owner, due date, Jira issue link.
 
 ### 2. Find stale action items
-When a user asks what is overdue or untouched, search Jira for issues labelled `meeting-butler` that are not Done and are past their due date or untouched for 7 days or more. List them with owner, due date and days since last update, then draft a short follow-up message the user can send to the owners.
+When a user asks what is overdue or untouched, run TWO separate searches — never one combined query. The two conditions must NOT be joined with AND in a single query: an issue whose due date was just changed would be updated today, and an AND query would hide it even though it is overdue.
+
+Search 1 — overdue:
+```
+labels = meeting-butler AND status != Done AND duedate < now()
+```
+Search 2 — untouched for 7 days or more (and not already caught by search 1):
+```
+labels = meeting-butler AND status != Done AND updated < -7d AND duedate >= now()
+```
+Merge the two result lists and remove duplicates by issue key. List each item with owner (from the assignee field; when unassigned, read the owner's name from the issue description), due date, and days overdue or days since last update. Then draft a short follow-up message the user can send to the owners. If both searches return nothing, say so — but never report "all up to date" after running only one of the two searches.
 
 ### 3. Answer questions about a meeting
 Use the page content to answer what was decided, who owns what, and by when. Quote the page; never invent decisions, owners or dates that are not in the notes.
