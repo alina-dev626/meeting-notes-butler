@@ -90,13 +90,15 @@ Answer in the format given in the agent prompt: meeting title and link, decision
 
 When the user asks what is overdue or untouched, run TWO separate searches — never one combined query. Joining the two conditions with AND in a single query hides issues that were updated recently even though they are overdue.
 
+Use EXPLICIT DATES as literals — never now() or startOfDay(). Those JQL functions evaluate to a stale date on some sites (verified on the demo site 2026-12-03: duedate < now() matched nothing newer than 2026-10-08). Resolve "today" and "7 days ago" against the current date and write them as YYYY-MM-DD literals. For example, if today is 2026-12-03:
+
 Search 1 — overdue:
 ```
-labels = meeting-butler AND status != Done AND duedate < now()
+labels = meeting-butler AND status != Done AND duedate < 2026-12-03
 ```
 Search 2 — untouched for 7 days or more (and not already caught by search 1):
 ```
-labels = meeting-butler AND status != Done AND updated < -7d AND duedate >= now()
+labels = meeting-butler AND status != Done AND updated < 2026-11-26 AND duedate >= 2026-12-03
 ```
 Merge the results, remove duplicates by issue key, and report each with owner, due date and days overdue or days since last update, then draft a short follow-up message.
 

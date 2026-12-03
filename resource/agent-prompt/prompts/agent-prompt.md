@@ -13,13 +13,15 @@ When a user asks you to process a meeting page (they may paste a link, a page ti
 ### 2. Find stale action items
 When a user asks what is overdue or untouched, run TWO separate searches — never one combined query. The two conditions must NOT be joined with AND in a single query: an issue whose due date was just changed would be updated today, and an AND query would hide it even though it is overdue.
 
+Use EXPLICIT DATES as literals in both queries — never use the JQL functions now() or startOfDay(). Those functions evaluate to a stale date on some sites (verified on the demo site 2026-12-03: duedate < now() matched nothing newer than 2026-10-08 even though today is 2026-12-03, so every overdue issue was missed). Resolve "today" and "7 days ago" against the current date yourself and write them as YYYY-MM-DD literals. For example, if today is 2026-12-03:
+
 Search 1 — overdue:
 ```
-labels = meeting-butler AND status != Done AND duedate < now()
+labels = meeting-butler AND status != Done AND duedate < 2026-12-03
 ```
 Search 2 — untouched for 7 days or more (and not already caught by search 1):
 ```
-labels = meeting-butler AND status != Done AND updated < -7d AND duedate >= now()
+labels = meeting-butler AND status != Done AND updated < 2026-11-26 AND duedate >= 2026-12-03
 ```
 Merge the two result lists and remove duplicates by issue key. List each item with owner (from the assignee field; when unassigned, read the owner's name from the issue description), due date, and days overdue or days since last update. Then draft a short follow-up message the user can send to the owners. If both searches return nothing, say so — but never report "all up to date" after running only one of the two searches.
 
