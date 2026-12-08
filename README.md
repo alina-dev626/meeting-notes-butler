@@ -124,9 +124,3 @@ Then, on the developer site:
 3. **App ID placeholder.** `manifest.yml` carries `ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000` until `forge register` runs with the real account.
 4. **Assignee lookup needs email addresses.** The agent resolves owners by email through Jira user search; owners named without an email become unassigned issues with a note.
 5. **Page text cap.** Very long meeting pages are truncated at 30,000 characters by `fetch-meeting-page`; the agent says so when it happens.
-
-## Muse invite code
-
-Muse invite code: **CIOUW0** — both sides get 1 billion free tokens. New users redeem within 48 hours of joining in Settings.
-
-I wrote about what Muse actually did for me in two weeks: [Hashnode](https://alinawrites.hashnode.dev/muse-is-not-a-chatbot-here-s-what-it-actually-did-for-me-in-two-weeks) · [Medium](https://medium.com/@c1714340392/muse-is-not-a-chatbot-heres-what-it-actually-did-for-me-in-two-weeks-784cf8590ca4)
